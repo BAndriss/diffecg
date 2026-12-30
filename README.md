@@ -46,17 +46,17 @@ This table compares short windows (256 ms) of generated signals with real ones. 
 
 | Metric | What it compares | Improved Diffusion | DiffWave | Real vs. real |
 |---|---|---:|---:|---:|
-| Relative entropy | How often each amplitude occurs (0 = identical) | 6.86 | 2.11 | 2.85 |
-| Histogram intersection | Overlap of the amplitude distributions (1 = identical) | 0.35 | 0.50 | 0.50 |
-| PSD correlation | Power spectral density: which frequencies are strong (1 = identical) | 0.41 | 0.53 | 0.51 |
-| Correlation | Shape of the curve, point by point (1 = identical) | 0.26 | 0.27 | 0.24 |
-| PRD | Percent root-mean-square difference, point by point (0% = identical) | 144% | 172% | 153% |
+| Relative entropy | How often each amplitude occurs (0 = identical) | 6.89 | 2.11 | 2.85 |
+| Histogram intersection | Overlap of the amplitude distributions (1 = identical) | 0.35 | 0.50 | 0.51 |
+| PSD correlation | Power spectral density: which frequencies are strong (1 = identical) | 0.41 | 0.52 | 0.52 |
+| Correlation | Shape of the curve, point by point (1 = identical) | 0.25 | 0.27 | 0.24 |
+| PRD | Percent root-mean-square difference, point by point (0% = identical) | 146% | 169% | 151% |
 
 - **DiffWave** is about as close to real recordings as they are to each other in the first four metrics.
 - **Improved Diffusion** has the wrong amplitudes and frequencies. It still gets the lowest PRD, because a nearly flat signal is never far away from anything.
 - **The point-by-point metrics say little here.** Even two real recordings score badly, because their heartbeats do not line up.
 
-*Measured in December 2026 on NIFEADB, in the same way for both models: 80 of the 580 generated Improved Diffusion signals and 16 DiffWave signals (label 0), normalised like the training data. Each window is compared with a random real window of the same class (for real vs. real, from a different recording), and the results are averaged. The script for this comparison is not in the repository yet. These values replace the July 2025 table, which used differently scaled signals and a random label for DiffWave.*
+*Measured in December 2026 on NIFEADB, in the same way for both models: 80 of the 580 generated Improved Diffusion signals and 16 DiffWave signals (label 0), normalised like the training data. Each window is compared with a random real window of the same class (for real vs. real, from a different recording), and the results are averaged. The numbers come from [`generated_signal_evaluation.py`](generated_signal_evaluation.py); see [how to run it](#getting-started). These values replace the July 2025 table, which used differently scaled signals and a random label for DiffWave.*
 
 ### Is there a heartbeat?
 
@@ -96,9 +96,9 @@ I then tested the classifier, trained on real recordings only, on generated sign
 
 | Generated signals | Number of signals | Accuracy | 95% range |
 |---|---:|---:|---:|
-| Improved Diffusion | 80 | 51% | 46–55% |
+| Improved Diffusion | 80 | 51% | 47–55% |
 | DiffWave, random label (0 to 3) | 16 | 49% | 39–59% |
-| DiffWave, label 0 as in training | 16 | **80%** | 77–83% |
+| DiffWave, label 0 as in training | 16 | **80%** | 76–83% |
 
 *How the range is calculated: each signal gets its own score, the share of its windows that are classified correctly. I then drew the same number of signals at random, with repetition, 5,000 times, and took the range that holds 95% of the averages. It is narrow for label 0 because all 16 signals score between 65% and 95%. It only covers the choice of signals: a newly trained model could score differently.*
 
@@ -193,6 +193,20 @@ python nifeadb_classifier.py --num_generated 200
 
 The last command adds generated signals to the data. It reads CSV files from `generated_signals/normal/` and `generated_signals/abnormal/`; use `--output_dir` when generating to put them there.
 
+**Evaluation of generated signals** (run from the repository root)
+
+```bash
+python generated_signal_evaluation.py --generated_dir generated_signals
+python generated_signal_evaluation.py --generated_dir generated_signals --plot comparison.png
+```
+
+This script produces the similarity, heartbeat and classifier results for generated signals. Run it once for each model. You need:
+
+- the NIFEADB recordings in `data/`
+- your own generated signals as CSV files in the subfolders `normal/` and `abnormal/`, because the signals and checkpoints are not included. Each file needs one column for each of the 5 abdominal channels and at least 5,120 rows at 1,000 Hz. `openai_diffusion_generate.py` writes this format; use its `--output_dir` for the subfolder.
+
+For DiffWave, I generated 8 signals of 5,120 samples per class with 500 denoising steps and label 0. My models had 6 channels, and I left out the first one, the ECG lead. With other signals, the numbers will differ from the tables above.
+
 ### DiffWave code
 
 My multi-channel DiffWave version is a modification of [tnquoc/ECG-Diffusion-DiffWave](https://github.com/tnquoc/ECG-Diffusion-DiffWave), so its code is not included here. Please see the original repository for the base model. My changes were:
@@ -208,6 +222,7 @@ My multi-channel DiffWave version is a modification of [tnquoc/ECG-Diffusion-Dif
 ├── openai_diffusion_generate.py     Generate signals as CSV
 ├── openai_diffusion_test.py         Compare generated and real signals
 ├── nifeadb_classifier.py            Normal vs. arrhythmia classifier
+├── generated_signal_evaluation.py   Similarity, heartbeat and classifier tests for generated signals
 ├── dataset_nifeadb.py               NIFEADB loader for the classifier
 ├── ecg_common.py                    Shared dataset settings, filters, windows and model setup
 ├── histogram_similarity.py          Shared similarity metric
