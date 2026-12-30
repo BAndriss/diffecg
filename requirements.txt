@@ -1,0 +1,12 @@
+torch>=2.0
+numpy
+scipy
+pandas
+matplotlib
+seaborn
+plotly
+scikit-learn
+tqdm
+mne
+wfdb
+dtaidistance
